@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signcryption Prototype — Secure Messaging Demo</title>
+    <meta name="description"
+        content="Interactive signcryption prototype demonstrating simultaneous confidentiality and authenticity using ECDSA + ECDH + AES-256-GCM via the Web Crypto API." />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="app">
+
+        <!-- ── HEADER ── -->
+        <header>
+            <div class="logo">
+                <div class="logo-icon">🔐</div>
+                <div>
+                    <h1>SignCrypt<span style="-webkit-text-fill-color:var(--accent-2)">Pro</span></h1>
+                    <span>Signcryption Prototype v1.0</span>
+                </div>
+            </div>
+            <div class="header-badge">ECDSA · ECDH · AES-256-GCM</div>
+        </header>
+
+        <!-- ── TABS ── -->
+        <nav class="tabs" aria-label="Navigation">
+            <button class="tab-btn active" data-tab="tab-keygen" id="nav-keygen">
+                <span class="tab-icon">🔑</span> Key Generation
+            </button>
+            <button class="tab-btn" data-tab="tab-signcrypt" id="nav-signcrypt">
+                <span class="tab-icon">🔒</span> Signcrypt
+            </button>
+            <button class="tab-btn" data-tab="tab-unsigncrypt" id="nav-unsigncrypt">
+                <span class="tab-icon">🔓</span> Unsigncrypt
+            </button>
+            <button class="tab-btn" data-tab="tab-tamper" id="nav-tamper">
+                <span class="tab-icon">⚠️</span> Tamper Test
+            </button>
+            <button class="tab-btn" data-tab="tab-about" id="nav-about">
+                <span class="tab-icon">📖</span> Theory
+            </button>
+        </nav>
+
+        <main>
+
+            <!-- ══════════════════════════════════════════════════════
+         TAB 1 — KEY GENERATION
+    ══════════════════════════════════════════════════════ -->
+            <section id="tab-keygen" class="tab-panel active" aria-labelledby="nav-keygen">
+                <h2 class="section-title">Key Generation</h2>
+                <p class="section-subtitle">
+                    Generate two sets of EC P-256 key pairs for each party — one for <strong>ECDH</strong> (key
+                    agreement / encryption)
+                    and one for <strong>ECDSA</strong> (digital signing / authentication).
+                </p>
+
+                <div class="grid-2" style="margin-bottom:1.5rem;">
+
+                    <!-- Mawuli -->
+                    <div class="card">
+                        <div class="party-header">
+                            <div class="avatar mawuli">M</div>
+                            <div>
+                                <div class="party-name">Mawuli</div>
+                                <div class="party-role">Sender / Signer</div>
+                            </div>
+                        </div>
+                        <div class="key-pair-container">
+
+                            <div class="key-section">
+                                <div class="card-title">ECDH Key Pair (Encryption)</div>
+                                <div class="key-label pub"><span class="key-dot pub"></span>Public Key (share with
+                                    Felix)
+                                </div>
+                                <div class="mono-box empty-msg" id="mawuli-ecdh-pub">Not generated yet</div>
+                                <div class="key-label prv" style="margin-top:0.75rem;"><span
+                                        class="key-dot prv"></span>Private Key (keep secret)</div>
+                                <div class="mono-box empty-msg" id="mawuli-ecdh-priv">Not generated yet</div>
+                            </div>
+
+                            <div class="key-section">
+                                <div class="card-title">ECDSA Key Pair (Signing)</div>
+                                <div class="key-label pub"><span class="key-dot pub"></span>Public Key (share with
+                                    Felix)
+                                </div>
+                                <div class="mono-box empty-msg" id="mawuli-ecdsa-pub">Not generated yet</div>
+                                <div class="key-label prv" style="margin-top:0.75rem;"><span
+                                        class="key-dot prv"></span>Private Key (keep secret)</div>
+                                <div class="mono-box empty-msg" id="mawuli-ecdsa-priv">Not generated yet</div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Felix -->
+                    <div class="card">
+                        <div class="party-header">
+                            <div class="avatar felix">F</div>
+                            <div>
+                                <div class="party-name">Felix</div>
+                                <div class="party-role">Receiver / Verifier</div>
+                            </div>
+                        </div>
+                        <div class="key-pair-container">
+
+                            <div class="key-section">
+                                <div class="card-title">ECDH Key Pair (Encryption)</div>
+                                <div class="key-label pub"><span class="key-dot pub"></span>Public Key (share with
+                                    Mawuli)</div>
+                                <div class="mono-box empty-msg" id="felix-ecdh-pub">Not generated yet</div>
+                                <div class="key-label prv" style="margin-top:0.75rem;"><span
+                                        class="key-dot prv"></span>Private Key (keep secret)</div>
+                                <div class="mono-box empty-msg" id="felix-ecdh-priv">Not generated yet</div>
+                            </div>
+
+                            <div class="key-section">
+                                <div class="card-title">ECDSA Key Pair (Signing)</div>
+                                <div class="key-label pub"><span class="key-dot pub"></span>Public Key (share with
+                                    Mawuli)</div>
+                                <div class="mono-box empty-msg" id="felix-ecdsa-pub">Not generated yet</div>
+                                <div class="key-label prv" style="margin-top:0.75rem;"><span
+                                        class="key-dot prv"></span>Private Key (keep secret)</div>
+                                <div class="mono-box empty-msg" id="felix-ecdsa-priv">Not generated yet</div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Step visualizer + action -->
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Process Steps</div>
+                        <div class="steps-container" id="keygen-steps"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Algorithm Details</div>
+                        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.7;margin-bottom:1rem;">
+                            All keys use <strong style="color:var(--text)">NIST P-256 (secp256r1)</strong> — a 256-bit
+                            elliptic curve providing approximately 128 bits of security. Keys are generated fresh in
+                            your browser using the <code style="color:var(--accent-2)">window.crypto.subtle</code> API.
+                            Private keys never leave your browser.
+                        </p>
+                        <div class="algo-pills">
+                            <span class="algo-pill a1">P-256 Curve</span>
+                            <span class="algo-pill a2">ECDH</span>
+                            <span class="algo-pill a3">ECDSA</span>
+                            <span class="algo-pill a1">~128-bit security</span>
+                            <span class="algo-pill a2">Web Crypto API</span>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" id="btn-keygen">🔑 Generate Key Pairs</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-banner" id="keygen-banner"></div>
+            </section>
+
+
+            <!-- ══════════════════════════════════════════════════════
+         TAB 2 — SIGNCRYPT
+    ══════════════════════════════════════════════════════ -->
+            <section id="tab-signcrypt" class="tab-panel" aria-labelledby="nav-signcrypt">
+                <h2 class="section-title">Signcrypt</h2>
+                <p class="section-subtitle">
+                    Mawuli signs her message with her ECDSA private key, then encrypts the signed bundle using a shared
+                    AES-256-GCM key
+                    derived from ECDH + HKDF — all in one step.
+                </p>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Message Input</div>
+                        <div class="field">
+                            <label for="msg-input">Plaintext Message (from Mawuli to Felix)</label>
+                            <textarea id="msg-input" rows="6"
+                                placeholder="Type your secret message here…&#10;&#10;e.g. 'Hello Felix, this message is confidential and signed by Mawuli.'"></textarea>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" id="btn-signcrypt" disabled>🔒 Signcrypt</button>
+                        </div>
+
+                        <div style="margin-top:1.5rem;">
+                            <div class="card-title">Ciphertext Output <button class="copy-btn"
+                                    data-copy="ciphertext-output" title="Copy full ciphertext">Copy</button></div>
+                            <div class="mono-box empty-msg" id="ciphertext-output">Ciphertext will appear here after
+                                signcryption…</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Process Steps</div>
+                        <div class="steps-container" id="signcrypt-steps"></div>
+                    </div>
+                </div>
+
+                <div class="result-banner" id="signcrypt-banner"></div>
+            </section>
+
+
+            <!-- ══════════════════════════════════════════════════════
+         TAB 3 — UNSIGNCRYPT
+    ══════════════════════════════════════════════════════ -->
+            <section id="tab-unsigncrypt" class="tab-panel" aria-labelledby="nav-unsigncrypt">
+                <h2 class="section-title">Unsigncrypt</h2>
+                <p class="section-subtitle">
+                    Felix uses his ECDH private key and Mawuli's ECDH public key to re-derive the AES-GCM key, decrypts
+                    the
+                    bundle,
+                    then verifies Mawuli's ECDSA signature — confirming authenticity and integrity.
+                </p>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Decryption &amp; Verification</div>
+
+                        <div style="margin-bottom:1.25rem;">
+                            <label>Recovered Plaintext</label>
+                            <div class="mono-box empty-msg" id="decrypted-output">Decrypted message will appear here…
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:1.25rem;">
+                            <label>Signature Verification Status</label>
+                            <div class="mono-box empty-msg" id="verify-status">Awaiting unsigncryption…</div>
+                        </div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-success" id="btn-unsigncrypt" disabled>🔓 Unsigncrypt</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Process Steps</div>
+                        <div class="steps-container" id="unsigncrypt-steps"></div>
+                    </div>
+                </div>
+
+                <div class="result-banner" id="unsigncrypt-banner"></div>
+            </section>
+
+
+            <!-- ══════════════════════════════════════════════════════
+         TAB 4 — TAMPER TEST
+    ══════════════════════════════════════════════════════ -->
+            <section id="tab-tamper" class="tab-panel" aria-labelledby="nav-tamper">
+                <h2 class="section-title">Tamper Detection Test</h2>
+                <p class="section-subtitle">
+                    Demonstrating the integrity guarantee: flip bytes in the ciphertext, then attempt decryption.
+                    AES-GCM's
+                    authentication tag will detect the modification and abort — before any plaintext is revealed.
+                </p>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Step 1 — Simulate Tampering</div>
+                        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.7;margin-bottom:1rem;">
+                            Flips 3 bytes in the middle of the ciphertext buffer (XOR with <code
+                                style="color:var(--accent-2)">0xFF, 0xAA, 0x55</code>).
+                            A real attacker might modify more, but even a 1-bit change will cause AES-GCM to reject the
+                            message.
+                        </p>
+
+                        <div style="margin-bottom:1rem;">
+                            <label>Tampered Ciphertext Preview</label>
+                            <div class="mono-box empty-msg" id="tampered-ct-output">Will appear after tampering…</div>
+                        </div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-warn" id="btn-tamper" disabled>⚡ Simulate Tampering</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Step 2 — Attempt Unsigncryption</div>
+                        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.7;margin-bottom:1rem;">
+                            Felix attempts to unsigncrypt the tampered ciphertext. AES-GCM's AEAD authentication tag
+                            verification
+                            will fail immediately, proving integrity protection.
+                        </p>
+
+                        <div style="margin-bottom:1rem;">
+                            <label>Detection Result</label>
+                            <div class="mono-box empty-msg" id="tamper-detect-output">Result will appear here…</div>
+                        </div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-danger" id="btn-unsigncrypt-tampered" disabled>🔓 Unsigncrypt
+                                Tampered</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-banner" id="tamper-banner"></div>
+            </section>
+
+
+            <!-- ══════════════════════════════════════════════════════
+         TAB 5 — THEORY
+    ══════════════════════════════════════════════════════ -->
+            <section id="tab-about" class="tab-panel" aria-labelledby="nav-about">
+                <h2 class="section-title">Theory &amp; Background</h2>
+                <p class="section-subtitle">Understanding the signcryption cryptographic primitive and how this
+                    prototype implements it.</p>
+
+                <div class="grid-2">
+                    <div>
+
+                        <div class="card theory-section" style="margin-bottom:1.5rem;">
+                            <h3>What is Signcryption?</h3>
+                            <p>
+                                Signcryption, introduced by Yuliang Zheng in 1997, is a public-key cryptographic
+                                primitive that simultaneously
+                                fulfills both the functions of digital signature and public-key encryption. It does so
+                                with a cost significantly
+                                lower than the traditional signature-then-encryption approach — both in computational
+                                cost and message overhead.
+                            </p>
+                        </div>
+
+                        <div class="card theory-section" style="margin-bottom:1.5rem;">
+                            <h3>Security Properties</h3>
+                            <p>
+                                <strong style="color:var(--text)">Confidentiality</strong> — The message can only be
+                                read by the intended recipient (Felix), since only Felix has the private ECDH key to
+                                derive
+                                the shared AES key.
+                                <br /><br />
+                                <strong style="color:var(--text)">Authenticity / Non-repudiation</strong> — The ECDSA
+                                signature embedded in the ciphertext proves the message was sent by Mawuli. Felix can
+                                verify this using only Mawuli's public ECDSA key.
+                                <br /><br />
+                                <strong style="color:var(--text)">Integrity</strong> — AES-GCM is an authenticated
+                                encryption (AEAD) scheme. Any modification to the ciphertext causes decryption to fail
+                                before any plaintext is revealed.
+                            </p>
+                        </div>
+
+                        <div class="card" style="margin-bottom:1.5rem;">
+                            <h3 style="color:var(--accent-1);font-size:1rem;margin-bottom:1rem;">Signcryption Flow</h3>
+                            <div class="flow-diagram">
+                                <div class="flow-box msg">Message<br /><small>Plaintext</small></div>
+                                <span class="flow-arrow">→</span>
+                                <div class="flow-box sign">ECDSA<br /><small>Sign</small></div>
+                                <span class="flow-arrow">→</span>
+                                <div class="flow-box enc">AES-GCM<br /><small>Encrypt</small></div>
+                                <span class="flow-arrow">→</span>
+                                <div class="flow-box out">Ciphertext<br /><small>Bundle</small></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div>
+                        <div class="card" style="margin-bottom:1.5rem;">
+                            <h3 style="color:var(--accent-1);font-size:1rem;margin-bottom:1rem;">Comparison:
+                                Sign-then-Encrypt vs Signcryption</h3>
+                            <table class="compare-table">
+                                <thead>
+                                    <tr>
+                                        <th>Property</th>
+                                        <th>Sign → Encrypt</th>
+                                        <th>Signcryption</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Confidentiality</td>
+                                        <td class="good">Yes</td>
+                                        <td class="good">Yes</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Authenticity</td>
+                                        <td class="good">Yes</td>
+                                        <td class="good">Yes</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Integrity</td>
+                                        <td class="ok">Depends</td>
+                                        <td class="good">Yes (AEAD)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Computational cost</td>
+                                        <td class="bad">Higher (2 ops)</td>
+                                        <td class="good">Lower (1 pass)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Message overhead</td>
+                                        <td class="bad">Larger</td>
+                                        <td class="good">Smaller</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Communication cost</td>
+                                        <td class="bad">Higher</td>
+                                        <td class="good">Lower</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Privacy of sender</td>
+                                        <td class="bad">Leaked to 3rd party</td>
+                                        <td class="good">Protected</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="card">
+                            <h3 style="color:var(--accent-1);font-size:1rem;margin-bottom:1rem;">Implementation Details
+                                (This Prototype)</h3>
+                            <table class="compare-table">
+                                <thead>
+                                    <tr>
+                                        <th>Component</th>
+                                        <th>Algorithm</th>
+                                        <th>Parameters</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Signature</td>
+                                        <td>ECDSA</td>
+                                        <td>P-256, SHA-256</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Key Agreement</td>
+                                        <td>ECDH</td>
+                                        <td>P-256</td>
+                                    </tr>
+                                    <tr>
+                                        <td>KDF</td>
+                                        <td>HKDF</td>
+                                        <td>SHA-256, 16-byte salt</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Encryption</td>
+                                        <td>AES-GCM</td>
+                                        <td>256-bit key, 96-bit IV</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Auth Tag</td>
+                                        <td>GCM Auth Tag</td>
+                                        <td>128-bit</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Platform</td>
+                                        <td>Web Crypto API</td>
+                                        <td>Browser built-in</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main><!-- /main -->
+    </div><!-- /#app -->
+
+    <!-- Toast notification -->
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
